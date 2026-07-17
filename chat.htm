@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Cozy Chat App</title>
+  <style>
+    body { font-family: 'Segoe UI', sans-serif; background:#fdf6f0; margin:0; }
+    header { background:#ffb6b9; color:#fff; padding:20px; text-align:center; font-size:1.5em; position:relative; }
+    .back-btn {
+      position:absolute; left:15px; top:15px;
+      background:#fff; color:#ff6f61; padding:6px 12px; border-radius:8px;
+      font-weight:bold; cursor:pointer; border:none;
+    }
+    .box {
+      background:#fff; padding:30px; border-radius:15px; box-shadow:0 4px 10px rgba(0,0,0,0.1);
+      width:320px; margin:50px auto; text-align:center;
+    }
+    input { width:100%; padding:10px; margin:10px 0; border-radius:8px; border:1px solid #ccc; }
+    button {
+      width:100%; padding:12px; margin:10px 0; border:none; border-radius:8px;
+      background:#ffb6b9; color:#fff; font-weight:bold; cursor:pointer;
+    }
+    button:hover { background:#ff9aa2; }
+    .menu button { background:#a2d2ff; }
+    .menu button:hover { background:#90caff; }
+    .hidden { display:none; }
+    .chat-area { background:#fff; padding:20px; border-radius:15px; box-shadow:0 4px 10px rgba(0,0,0,0.1); width:90%; margin:20px auto; position:relative; }
+    #messages { border:1px solid #ccc; padding:10px; height:200px; overflow-y:auto; margin-bottom:10px; text-align:left; }
+    #messages div { margin:5px 0; }
+    #messages img { max-width:150px; border-radius:8px; }
+    .call-btn {
+      position:absolute; top:10px; right:10px;
+      background:none; border:none; font-size:1.5em; cursor:pointer;
+    }
+    .photo-btn {
+      position:absolute; bottom:10px; left:10px;
+      background:none; border:none; font-size:1.5em; cursor:pointer;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    Cozy Chat App
+    <button class="back-btn hidden" id="backBtn" onclick="goBack()">⬅ Back</button>
+  </header>
+
+  <!-- Sign Up -->
+  <div class="box" id="signupPage">
+    <h2>Sign Up</h2>
+    <input type="text" id="userId" placeholder="Create your ID">
+    <input type="password" id="password" placeholder="10-digit Password" maxlength="10">
+    <button onclick="signup()">Sign Up</button>
+  </div>
+
+  <!-- Main Menu -->
+  <div class="box menu hidden" id="menuPage">
+    <h2>Main Menu</h2>
+    <button onclick="showAddFriend()">➕ Add Friend</button>
+    <button onclick="showChat()">💬 Chat</button>
+  </div>
+
+  <!-- Add Friend -->
+  <div class="box hidden" id="addFriendPage">
+    <h2>Add Friend</h2>
+    <input type="text" id="friendId" placeholder="Enter Friend ID">
+    <button onclick="addFriend()">Add Friend</button>
+    <ul id="friendList"></ul>
+  </div>
+
+  <!-- Chat -->
+  <div class="chat-area hidden" id="chatPage">
+    <h2>Chat with Friend</h2>
+    <button class="call-btn" onclick="startCall()">📞</button>
+    <div id="messages"></div>
+    <input type="text" id="msgInput" placeholder="Type a message...">
+    <button onclick="sendMsg()">Send</button>
+    <!-- Photo emoji button -->
+    <button class="photo-btn" onclick="triggerPhoto()">📷</button>
+    <input type="file" id="photoInput" accept="image/*" onchange="sendPhoto()" style="display:none;">
+  </div>
+
+  <script>
+    // On page load, check if user already signed up
+    window.onload = function() {
+      if(localStorage.getItem("userId")) {
+        document.getElementById('signupPage').classList.add('hidden');
+        document.getElementById('menuPage').classList.remove('hidden');
+      }
+    }
+
+    function signup() {
+      const id = document.getElementById('userId').value;
+      const pass = document.getElementById('password').value;
+      if(pass.length !== 10) {
+        alert("Password must be exactly 10 digits!");
+        return;
+      }
+      localStorage.setItem("userId", id); // save ID in browser
+      let users = JSON.parse(localStorage.getItem("users") || "[]");
+      if(!users.includes(id)) users.push(id);
+      localStorage.setItem("users", JSON.stringify(users));
+      alert("Welcome " + id + "!");
+      document.getElementById('signupPage').classList.add('hidden');
+      document.getElementById('menuPage').classList.remove('hidden');
+    }
+
+    function showAddFriend() {
+      document.getElementById('menuPage').classList.add('hidden');
+      document.getElementById('addFriendPage').classList.remove('hidden');
+      document.getElementById('backBtn').classList.remove('hidden');
+    }
+
+    function showChat() {
+      document.getElementById('menuPage').classList.add('hidden');
+      document.getElementById('chatPage').classList.remove('hidden');
+      document.getElementById('backBtn').classList.remove('hidden');
+    }
+
+    function goBack() {
+      document.getElementById('addFriendPage').classList.add('hidden');
+      document.getElementById('chatPage').classList.add('hidden');
+      document.getElementById('menuPage').classList.remove('hidden');
+      document.getElementById('backBtn').classList.add('hidden');
+    }
+
+    function addFriend() {
+      const friendId = document.getElementById('friendId').value;
+      let users = JSON.parse(localStorage.getItem("users") || "[]");
+      if(friendId.trim() !== "" && users.includes(friendId)) {
+        const li = document.createElement('li');
+        li.textContent = friendId;
+        document.getElementById('friendList').appendChild(li);
+        document.getElementById('friendId').value = "";
+      } else {
+        alert("This friend is not signed up on the site!");
+      }
+    }
+
+    function sendMsg() {
+      const msg = document.getElementById('msgInput').value;
+      if(msg.trim() !== "") {
+        const div = document.createElement('div');
+        div.textContent = "You: " + msg;
+        document.getElementById('messages').appendChild(div);
+        document.getElementById('msgInput').value = "";
+      }
+    }
+
+    function triggerPhoto() {
+      document.getElementById('photoInput').click();
+    }
+
+    function sendPhoto() {
+      const file = document.getElementById('photoInput').files[0];
+      if(file) {
+        const img = document.createElement('img');
+        img.src = URL.createObjectURL(file);
+        document.getElementById('messages').appendChild(img);
+      }
+    }
+
+    async function startCall() {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio:true });
+        alert("📞 Voice call started (demo). Needs WebRTC backend for real calls.");
+      } catch(err) {
+        alert("Microphone access denied.");
+      }
+    }
+  </script>
+</body>
+</html>
+v
